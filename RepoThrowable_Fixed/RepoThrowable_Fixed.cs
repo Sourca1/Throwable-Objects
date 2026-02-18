@@ -9,17 +9,18 @@ using ExitGames.Client.Photon;
 using System;
 using BepInEx.Configuration;
 
-namespace RepoThrowable_Fixed
+namespace ThrowableObjects
 {
-    [BepInPlugin("Sourca.ThrowableObjects", "Throwable Objects", "1.0.0")]
-    public class RepoThrowable_Fixed : BaseUnityPlugin, IOnEventCallback 
+    [BepInPlugin("Sourca.ThrowableObjects", "Throwable Objects", "1.0.2")]
+    [BepInDependency("bulletbot.keybindlib", BepInDependency.DependencyFlags.HardDependency)]
+    public class ThrowableObjects : BaseUnityPlugin, IOnEventCallback 
     {
-        internal static RepoThrowable_Fixed Instance { get; private set; } = null!;
+        internal static ThrowableObjects Instance { get; private set; } = null!;
         internal new static ManualLogSource Logger => Instance._logger;
         private ManualLogSource _logger => base.Logger;
         internal Harmony? Harmony { get; set; }
-        public Keybind? throwKey;
-        public ConfigEntry<float>? ThrowPower;
+        public Keybind throwKey;
+        public ConfigEntry<float> ThrowPower;
         public const byte ThrowEventCode = 123;
         private bool _callbacks;
 
@@ -47,14 +48,14 @@ namespace RepoThrowable_Fixed
 
         public bool IsGameReady()
         {
-            if (!PhotonNetwork.IsConnected) return false;
-            if (!PhotonNetwork.InRoom) return false;
             if (SemiFunc.MenuLevel()) return false;
             if (!SemiFunc.PlayerAvatarLocal()) return false;
             return true;
         }
         private void Update()
         {
+            
+
             if (IsGameReady())
             {
                 if (!_callbacks)
@@ -79,16 +80,15 @@ namespace RepoThrowable_Fixed
             {
                 PhotonNetwork.RemoveCallbackTarget(this);
             }
-            Debug.Log("Destroyed");
         }
 
         internal void ApplyThrow(int viewID, Vector3 forward, Vector3 right)
         {
             PhotonView pv = PhotonView.Find(viewID);
-            if (pv == null) { Debug.Log("Photon View not found"); return; }
+            if (pv == null) {  return; }
 
             Rigidbody rb = pv.GetComponent<Rigidbody>();
-            if (rb == null) { Debug.Log("Rigid Body not found not found"); return; }
+            if (rb == null) { return; }
 
             rb.AddForce(forward * GetThrowPower(), ForceMode.Impulse);
             rb.AddTorque(right * GetThrowPower(), ForceMode.Impulse);
@@ -98,18 +98,19 @@ namespace RepoThrowable_Fixed
         {
 
             Rigidbody rb = Object.rb;
-            if (rb == null) { Debug.Log("Rigid Body not found not found"); return; }
+            if (rb == null) {  return; }
 
             rb.AddForce(forward * GetThrowPower(), ForceMode.Impulse);
             rb.AddTorque(right * GetThrowPower(), ForceMode.Impulse);
+
         }
 
 
         public void OnEvent(EventData photonEvent)
         {
             if (photonEvent.Code != ThrowEventCode) return;
-            if (!SemiFunc.IsMasterClientOrSingleplayer()) {Debug.Log("your not the master diddy blud"); return; }
-            if (!IsGameReady()){ Debug.Log("HUH THE GAME ISNT EVEN READY YET YOOOO");  return; }
+            if (!SemiFunc.IsMasterClientOrSingleplayer()) { return; }
+            if (!IsGameReady()){   return; }
 
             object[] data = (object[])photonEvent.CustomData;
 
@@ -117,6 +118,7 @@ namespace RepoThrowable_Fixed
             Vector3 forward = (Vector3)data[1];
             Vector3 right = (Vector3)data[2];
             ApplyThrow(viewID, forward, right);
+            
         }
 
 
